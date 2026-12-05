@@ -70,7 +70,7 @@ public class MainActivity extends AppCompatActivity {
 
 
             
-        }
+   
 
         webView.addJavascriptInterface(new KarLiveBridge(), "AndroidBridge");
 
@@ -229,4 +229,4 @@ public class MainActivity extends AppCompatActivity {
         }
         super.onDestroy();
     }
-}
+
