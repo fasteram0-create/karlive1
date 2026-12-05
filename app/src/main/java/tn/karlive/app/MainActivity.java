@@ -68,8 +68,8 @@ public class MainActivity extends AppCompatActivity {
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
-            androidx.webkit.WebViewCompat.setSafeBrowsingEnabled(webView, true);
+
+            
         }
 
         webView.addJavascriptInterface(new KarLiveBridge(), "AndroidBridge");
