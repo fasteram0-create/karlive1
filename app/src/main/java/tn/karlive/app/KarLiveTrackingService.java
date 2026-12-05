@@ -28,7 +28,7 @@ public class KarLiveTrackingService extends Service {
         String rawInfo = intent != null && intent.hasExtra("lineInfo")
                 ? intent.getStringExtra("lineInfo")
                 : "تتبع الحافلة نشط في الخلفية";
-        String lineInfo = rawInfo != null ? rawInfo.replaceAll("[\p{Cntrl}&&[^\r\n\t]]", "").trim() : "تتبع الحافلة نشط في الخلفية";
+        String lineInfo = rawInfo != null ? rawInfo.replaceAll("[\\p{Cntrl}&&[^\\n]]", "").trim() : "تتبع الحافلة نشط في الخلفية";
         if (lineInfo.length() > 140) lineInfo = lineInfo.substring(0, 140);
 
         createChannel();
