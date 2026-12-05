@@ -194,7 +194,7 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void startBackgroundTracking(String lineInfo) {
-            String safeInfo = rawInfo != null ? rawInfo.replaceAll("[\\p{Cntrl}&&[^\\r\\n\\t]]", "").trim() : "تتبع الحافلة نشط في الخلفية";
+            String safeInfo = lineInfo != null ? lineInfo.replaceAll("[\\p{Cntrl}&&[^\\n]]", "").trim() : "تتبع الحافلة نشط في الخلفية";
             Intent serviceIntent = new Intent(MainActivity.this, KarLiveTrackingService.class);
             serviceIntent.setAction(KarLiveTrackingService.ACTION_START);
             serviceIntent.putExtra("lineInfo", safeInfo.isEmpty() ? "تتبع الحافلة نشط" : safeInfo);
@@ -230,3 +230,4 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
+}
