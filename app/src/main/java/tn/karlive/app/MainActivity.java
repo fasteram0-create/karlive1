@@ -125,7 +125,7 @@ public class MainActivity extends AppCompatActivity {
 
     private String sanitizeText(String input, int maxLen) {
         if (input == null) return "";
-        String cleaned = input.replaceAll("[\p{Cntrl}&&[^\r\n\t]]", "").trim();
+        String cleaned = input.replaceAll("[\\p{Cntrl}&&[^\\r\\n\\t]]", "").trim();
         return cleaned.length() > maxLen ? cleaned.substring(0, maxLen) : cleaned;
     }
 
@@ -194,7 +194,7 @@ public class MainActivity extends AppCompatActivity {
 
         @JavascriptInterface
         public void startBackgroundTracking(String lineInfo) {
-            String safeInfo = sanitizeText(lineInfo, 140);
+            String safeInfo = rawInfo != null ? rawInfo.replaceAll("[\\p{Cntrl}&&[^\\r\\n\\t]]", "").trim() : "تتبع الحافلة نشط في الخلفية";
             Intent serviceIntent = new Intent(MainActivity.this, KarLiveTrackingService.class);
             serviceIntent.setAction(KarLiveTrackingService.ACTION_START);
             serviceIntent.putExtra("lineInfo", safeInfo.isEmpty() ? "تتبع الحافلة نشط" : safeInfo);
