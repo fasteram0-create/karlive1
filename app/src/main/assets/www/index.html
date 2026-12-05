@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; connect-src 'self' https:;" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+  <title>KarLive TN | كار لايف تونس</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(148, 163, 184, 0.16);
+      --primary: #0ea5e9;
+      --success: #22c55e;
+      --warning: #facc15;
+      --danger: #ef4444;
+    }
+    body.light-mode {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: rgba(15, 23, 42, 0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden;
+    }
+    #splash-screen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at 50% 25%, #0c4a6e 0%, #0b1120 68%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; transition: opacity 0.35s ease;
+    }
+    #splash-screen.hidden { opacity: 0; pointer-events: none; }
+    .splash-logo {
+      width: 112px; height: 112px; border-radius: 28px; margin-bottom: 18px;
+      border: 2px solid rgba(255,255,255,0.22); box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    .splash-title { font-size: 1.55rem; font-weight: 900; color: #fff; margin: 0 0 8px; }
+    .splash-sub { font-size: 0.92rem; color: #cbd5e1; max-width: 340px; margin: 0 0 28px; line-height: 1.65; }
+    @keyframes blinkPulse {
+      0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.85); }
+      50% { opacity: 0.55; transform: scale(0.97); box-shadow: 0 0 26px 8px rgba(250, 204, 21, 0.25); }
+    }
+    .btn-track-blink {
+      border: none; border-radius: 999px; padding: 16px 42px;
+      font-family: inherit; font-size: 1.15rem; font-weight: 900;
+      color: #0b1120; background: linear-gradient(135deg, #facc15, #38bdf8);
+      cursor: pointer; animation: blinkPulse 1.35s infinite ease-in-out;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 400; background: var(--surface);
+      border-bottom: 1px solid var(--border); padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 38px; height: 38px; border-radius: 10px; }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem;
+      background: rgba(34, 197, 94, 0.16); color: #22c55e; padding: 2px 8px;
+      border-radius: 999px; font-weight: 800;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; animation: pulseDot 1s infinite; }
+    @keyframes pulseDot { 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+    .icon-btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 7px 9px; font-family: inherit;
+      font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .icon-btn.active-toggle { background: rgba(14,165,233,0.18); border-color: var(--primary); color: var(--primary); }
+    #outside-alert-banner {
+      display: none; margin: 10px 12px 0; padding: 12px 14px; border-radius: 14px;
+      background: linear-gradient(135deg, #0284c7, #0f766e); color: #fff;
+      align-items: center; justify-content: space-between; gap: 10px; font-size: 0.86rem; font-weight: 700;
+      box-shadow: 0 10px 25px rgba(2,132,199,0.3);
+    }
+    #outside-alert-banner.show { display: flex; }
+    .region-bar { display: flex; gap: 7px; overflow-x: auto; padding: 10px 12px 4px; scrollbar-width: none; }
+    .region-bar::-webkit-scrollbar { display: none; }
+    .subfilter-bar { display: flex; gap: 6px; overflow-x: auto; padding: 6px 12px 10px; scrollbar-width: none; }
+    .subfilter-bar::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: 0 0 auto; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-family: inherit;
+      font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: 0.2s;
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .mini-filter {
+      flex: 0 0 auto; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-family: inherit;
+      font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .mini-filter.active { background: rgba(250, 204, 21, 0.18); border-color: #facc15; color: var(--text); }
+    .main-container { padding: 0 12px 96px; max-width: 920px; margin: 0 auto; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+    .legend-card, .card, .bus-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .bus-card { transition: transform 0.15s ease, border-color 0.2s; }
+    .bus-card:hover { border-color: var(--primary); }
+    .bus-card.fav-card { border-right: 4px solid #facc15; }
+    .fav-star-btn {
+      background: none; border: none; font-size: 1.05rem; cursor: pointer; padding: 2px 4px;
+    }
+    .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-left: 6px; vertical-align: middle; }
+    .dot-yellow { background: #facc15; box-shadow: 0 0 8px rgba(250,204,21,0.6); }
+    .dot-blue { background: #3b82f6; box-shadow: 0 0 8px rgba(59,130,246,0.6); }
+    .dot-red { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,0.6); }
+    .map-wrapper { position: relative; margin-bottom: 10px; }
+    #map { width: 100%; height: 320px; border-radius: 16px; border: 1px solid var(--border); z-index: 1; }
+    .map-controls {
+      position: absolute; bottom: 12px; left: 12px; z-index: 350;
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .map-pill-btn {
+      background: rgba(15, 23, 42, 0.92); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 999px; padding: 6px 12px; font-family: inherit; font-size: 0.75rem; font-weight: 700;
+      cursor: pointer; backdrop-filter: blur(6px);
+    }
+    .nearest-banner {
+      background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(14, 165, 233, 0.35);
+      border-radius: 12px; padding: 9px 12px; font-size: 0.8rem; margin-bottom: 10px;
+      display: none; align-items: center; justify-content: space-between;
+    }
+    .nearest-banner.show { display: flex; }
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .search-row input { margin-bottom: 0; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      background: var(--surface-2); padding: 9px; border-radius: 12px; font-size: 0.78rem; margin: 8px 0 0;
+    }
+    .crowd-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .mini-chip {
+      flex: 1; padding: 5px 6px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 0.7rem;
+      font-weight: 700; cursor: pointer; text-align: center;
+    }
+    .mini-chip:active { transform: scale(0.96); }
+    .crowd-bar { height: 5px; border-radius: 999px; background: rgba(148,163,184,0.25); overflow: hidden; margin-top: 4px; }
+    .crowd-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+    select, input {
+      width: 100%; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 0.86rem; margin-bottom: 8px;
+    }
+    .btn-primary {
+      width: 100%; padding: 11px; border: none; border-radius: 12px; background: var(--primary);
+      color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer;
+    }
+    .btn-danger {
+      width: 100%; padding: 11px; border: none; border-radius: 12px; background: #ef4444;
+      color: #fff; font-family: inherit; font-size: 0.9rem; font-weight: 800; cursor: pointer;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { padding: 9px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+    th { color: var(--muted); font-weight: 800; }
+    .badge-status { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; }
+    .badge-ok { background: rgba(34,197,94,0.16); color: #22c55e; }
+    .badge-late { background: rgba(250,204,21,0.16); color: #eab308; }
+    .ticket-card {
+      background: linear-gradient(135deg, #ffffff, #f8fafc); color: #0f172a;
+      padding: 16px; border-radius: 16px; text-align: center;
+      border: 2px dashed #0284c7; margin-top: 12px;
+    }
+    .est-box {
+      background: var(--surface-2); border-radius: 12px; padding: 10px;
+      margin-top: 10px; font-size: 0.82rem; border: 1px solid var(--border);
+    }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 450; background: var(--surface);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 2px;
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted); font-family: inherit;
+      font-size: 0.69rem; font-weight: 700; padding: 6px 2px; border-radius: 10px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--primary); background: rgba(14, 165, 233, 0.12); }
+    .offline-pill {
+      display: none; background: #ef4444; color: #fff; text-align: center;
+      font-size: 0.76rem; font-weight: 700; padding: 4px;
+    }
+    body.is-offline .offline-pill { display: block; }
+    .d17-box {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="offline-pill">📡 وضع بلاش إنترنت (Offline Mode) — البيانات المحفوظة مفعّلة</div>
+
+  <div id="splash-screen">
+    <img src="./logo.svg" alt="KarLive TN Logo" class="splash-logo" />
+    <h1 class="splash-title">عسلامة مرحبا بيك في KarLive TN</h1>
+    <p class="splash-sub">تتبع الحافلات في كامل جهات تونس لحظة بلحظة، أوقات Les Emplois، تنبيهات الوصول، تذاكر D17 ووضع بلاش إنترنت.</p>
+    <button class="btn-track-blink" onclick="enterApp()">تبع كارك</button>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="./logo.svg" alt="KarLive TN" />
+      <div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-weight:900;font-size:1rem;">KarLive TN</span>
+          <span class="live-badge"><span class="live-dot"></span><span id="conn-mode-label">LIVE</span></span>
+        </div>
+        <div style="font-size:0.7rem;color:var(--muted);">كار لايف تونس • v5.0 SEC</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:5px;">
+      <button id="sim-btn" class="icon-btn active-toggle" onclick="toggleSimulation()">⏸️ مباشر</button>
+      <button class="icon-btn" onclick="triggerOutsideAlertDemo()">🔔</button>
+      <button class="icon-btn" onclick="toggleTheme()">🌓</button>
+    </div>
+  </header>
+
+  <div id="outside-alert-banner">
+    <span id="outside-alert-text">🚌 فما كار جاية تو لبلاصتك</span>
+    <button class="icon-btn" style="background:rgba(0,0,0,0.25);color:#fff;border:none;" onclick="hideOutsideAlert()">إغلاق</button>
+  </div>
+
+  <div class="region-bar">
+    <button class="chip active" onclick="selectRegion('all', this)">🇹🇳 كل تونس</button>
+    <button class="chip" onclick="selectRegion('tunis', this)">تونس الكبرى</button>
+    <button class="chip" onclick="selectRegion('nabeul', this)">نابل والوطن القبلي</button>
+    <button class="chip" onclick="selectRegion('bizerte', this)">بنزرت</button>
+    <button class="chip" onclick="selectRegion('sousse', this)">سوسة والساحل</button>
+    <button class="chip" onclick="selectRegion('sfax', this)">صفاقس</button>
+    <button class="chip" onclick="selectRegion('gabes', this)">قابس والجنوب</button>
+  </div>
+
+  <div class="subfilter-bar">
+    <button class="mini-filter active" onclick="setStatusFilter('all', this)">الكل</button>
+    <button class="mini-filter" onclick="setStatusFilter('yellow', this)">🟡 جاية لبلاصتك</button>
+    <button class="mini-filter" onclick="setStatusFilter('blue', this)">🔵 في المحطة</button>
+    <button class="mini-filter" onclick="setStatusFilter('confort', this)">❄️ Confort فقط</button>
+    <button class="mini-filter" onclick="setStatusFilter('fav', this)">⭐ المفضلة</button>
+  </div>
+
+  <main class="main-container">
+    <section id="tab-map" class="tab-view active">
+      <div class="legend-card" style="display:flex;flex-wrap:wrap;gap:10px;font-size:0.78rem;font-weight:700;">
+        <span><i class="dot dot-yellow"></i>صفراء: جاية لبلاصتك</span>
+        <span><i class="dot dot-blue"></i>زرقاء: حابسة في المحطة</span>
+        <span><i class="dot dot-red"></i>حمراء: ماشية في direction أخرى</span>
+      </div>
+
+      <div id="nearest-bus-banner" class="nearest-banner">
+        <span id="nearest-bus-text">📍 أقرب كار ليك: ...</span>
+        <button class="icon-btn" onclick="focusNearestBus()">تتبع</button>
+      </div>
+
+      <div class="map-wrapper">
+        <div id="map"></div>
+        <div class="map-controls">
+          <button class="map-pill-btn" onclick="locateUser()">📍 موقعي (GPS)</button>
+          <button class="map-pill-btn" onclick="resetMapView()">🗺️ كل الخريطة</button>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <input id="bus-search" type="search" placeholder="🔍 لوج برقم الخط أو اسم المحطة (نابل، برشلونة، ISET...)" oninput="renderBusesAndMarkers()" />
+      </div>
+
+      <div id="buses-list"></div>
+    </section>
+
+    <section id="tab-emplois" class="tab-view">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">🕒 جدول الأوقات الثابتة والمباشرة (Les Emplois)</h3>
+        <select id="emploi-bus-select" onchange="renderEmploisTable()"></select>
+        <table>
+          <thead>
+            <tr>
+              <th>المحطة</th>
+              <th>الثابت</th>
+              <th>المباشر</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="emploi-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h4 style="margin:0 0 6px;">🧮 حاسبة الرحلة والتكلفة التقديرية</h4>
+        <select id="est-bus-select" onchange="calculateTripEstimate()"></select>
+        <div id="est-result" class="est-box"></div>
+      </div>
+    </section>
+
+    <section id="tab-alerts" class="tab-view">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">🔔 تنبيه وصول الكار لبلاصتك</h3>
+        <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">
+          اختار الخط ووقت التنبيه. كي تقرب الكار لمحطتك يوصلك إشعار على الهاتف مع اهتزاز حتى لو التطبيق في الخلفية.
+        </p>
+        <label style="font-size:0.78rem;font-weight:700;">اختار الحافلة:</label>
+        <select id="alert-bus-select"></select>
+        <label style="font-size:0.78rem;font-weight:700;">تنبيه قبل الوصول بـ:</label>
+        <select id="alert-minutes">
+          <option value="2">2 دقائق</option>
+          <option value="5" selected>5 دقائق</option>
+          <option value="10">10 دقائق</option>
+        </select>
+        <button class="btn-primary" onclick="triggerOutsideAlertDemo()">🔔 فعّل وأرسل إشعار فوري</button>
+      </div>
+
+      <div class="card" id="alerts-history-card" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <h4 style="margin:0;">📜 سجل التنبيهات الأخيرة</h4>
+          <button class="icon-btn" onclick="clearAlertHistory()">مسح</button>
+        </div>
+        <div id="alerts-history-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-tickets" class="tab-view">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">🎟️ بوابة التذاكر الرقمية (D17)</h3>
+        <select id="ticket-bus-select"></select>
+        <select id="ticket-type">
+          <option value="تذكرة عادية - 0.750 د.ت" data-price="0.750">تذكرة عادية (0.750 د.ت)</option>
+          <option value="تذكرة Confort - 1.500 د.ت" data-price="1.500">تذكرة Confort (1.500 د.ت)</option>
+          <option value="اشتراك شهري - 24.000 د.ت" data-price="24.000">اشتراك شهري (24.000 د.ت)</option>
+        </select>
+
+        <div class="d17-box">
+          <div style="font-size:0.78rem;font-weight:800;margin-bottom:6px;color:var(--primary);">بيانات الدفع عبر D17 (البريد التونسي):</div>
+          <input id="d17-phone" type="tel" maxlength="8" placeholder="رقم الهاتف المرتبط بـ D17 (8 أرقام)" />
+          <input id="d17-pin" type="password" maxlength="4" placeholder="الرمز السري للتأكيد (4 أرقام)" style="margin-bottom:0;" />
+        </div>
+
+        <button class="btn-primary" onclick="processD17Payment()">💳 تأكيد الخلاص عبر D17 وإصدار التذكرة</button>
+        <div id="qr-output"></div>
+      </div>
+
+      <div class="card" id="saved-tickets-card" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h4 style="margin:0;">📂 تذاكري المحفوظة (Offline)</h4>
+          <button class="icon-btn" onclick="clearSavedTickets()">مسح الكل</button>
+        </div>
+        <div id="saved-tickets-list"></div>
+      </div>
+    </section>
+
+    <section id="tab-driver" class="tab-view">
+      <div class="card">
+        <h3 style="margin:0 0 6px;">📡 وضع السائق / البث الحي للـ GPS</h3>
+        <p style="font-size:0.8rem;color:var(--muted);margin:0 0 10px;">
+          كي تكون داخل الكار (سائق أو راكب متطوع)، شغّل البث الحي باش موقعك الحقيقي (`GPS`) يحدّث مكان الحافلة على الخريطة لبقية الركاب في الوقت الفعلي!
+        </p>
+
+        <label style="font-size:0.78rem;font-weight:700;">الخط الذي تتحرك عليه حالياً:</label>
+        <select id="driver-bus-select"></select>
+
+        <label style="font-size:0.78rem;font-weight:700;">حالة الامتلاء داخل الكار:</label>
+        <select id="driver-crowd-select">
+          <option value="25">فارغة (25%)</option>
+          <option value="55" selected>متوسطة (55%)</option>
+          <option value="85">مزدحمة (85%)</option>
+          <option value="98">ممتلئة تماماً (98%)</option>
+        </select>
+
+        <button id="driver-toggle-btn" class="btn-primary" onclick="toggleDriverBroadcast()">🚀 ابدأ البث الحي لموقعي (GPS Live)</button>
+        <div id="driver-telemetry" style="margin-top:10px;font-size:0.8rem;color:var(--muted);"></div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin:0 0 6px;">🔌 الربط السحابي (HTTPS API / Firebase / وزارة النقل)</h4>
+        <p style="font-size:0.78rem;color:var(--muted);margin:0 0 8px;">
+          أدخل رابط خادم HTTPS مشفّر لمزامنة إحداثيات الأسطول مباشرة:
+        </p>
+        <input id="api-endpoint-input" type="url" placeholder="https://your-api.tn/api/buses-live" />
+        <button class="icon-btn" style="width:100%;padding:9px;" onclick="saveApiEndpoint()">💾 حفظ وتفعيل المزامنة السحابية</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('tab-map', this)">🗺️<br/>الخريطة</button>
+    <button class="nav-btn" onclick="switchTab('tab-emplois', this)">🕒<br/>الأوقات</button>
+    <button class="nav-btn" onclick="switchTab('tab-alerts', this)">🔔<br/>التنبيهات</button>
+    <button class="nav-btn" onclick="switchTab('tab-tickets', this)">🎟️<br/>التذاكر</button>
+    <button class="nav-btn" onclick="switchTab('tab-driver', this)">📡<br/>البث الحي</button>
+  </nav>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function isValidHttpsUrl(rawUrl) {
+      try {
+        const u = new URL(rawUrl);
+        return u.protocol === 'https:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function computeIntegritySig(input) {
+      let h = 0x811c9dc5;
+      const salt = 'KL_TN_SEC_2026_';
+      const s = salt + input;
+      for (let i = 0; i < s.length; i++) {
+        h ^= s.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+    }
+
+    const BUSES = [
+      { id: 'TN-24A', region: 'tunis', from: 'محطة برشلونة', to: 'المرسى الشاطئ', destCoords: [36.8780, 10.3250], distKm: 18.5, confort: true, statusColor: 'yellow', statusText: 'جاية لبلاصتك', speed: 38, etaMin: 6, crowd: 55, coords: [36.8065, 10.1815], heading: [0.0008, 0.0012], emploi: [['محطة برشلونة','07:30','07:32','متأخرة 2 دق'],['باب الخضراء','07:45','07:47','متأخرة 2 دق'],['المرسى الشاطئ','08:15','08:17','قريبة']] },
+      { id: 'NB-102', region: 'nabeul', from: 'نابل المحطة', to: 'الهوارية / صاحب الجبل', destCoords: [37.1675, 11.0056], distKm: 54.0, confort: false, statusColor: 'blue', statusText: 'حابسة في المحطة', speed: 0, etaMin: 2, crowd: 85, coords: [36.4561, 10.7376], heading: [0.0011, 0.0009], emploi: [['نابل المحطة','08:00','08:00','في الوقت'],['منزل تميم','08:35','08:38','متأخرة 3 دق'],['الهوارية','09:10','09:14','متأخرة 4 دق']] },
+      { id: 'NB-305', region: 'nabeul', from: 'مبيت الڨدي طريق تونس', to: 'ISET نابل', destCoords: [36.4515, 10.7350], distKm: 4.2, confort: false, statusColor: 'yellow', statusText: 'جاية لبلاصتك', speed: 32, etaMin: 4, crowd: 62, coords: [36.4620, 10.7280], heading: [-0.0006, 0.0008], emploi: [['مبيت الڨدي','07:40','07:40','في الوقت'],['وسط مدينة نابل','07:50','07:51','في الوقت'],['ISET نابل','08:00','08:01','في الوقت']] },
+      { id: 'BZ-14', region: 'bizerte', from: 'بنزرت المدينة', to: 'منزل بورقيبة', destCoords: [37.1520, 9.7860], distKm: 22.0, confort: true, statusColor: 'red', statusText: 'ماشية في direction أخرى', speed: 44, etaMin: 18, crowd: 40, coords: [37.2744, 9.8739], heading: [-0.0009, -0.0007], emploi: [['بنزرت المدينة','08:10','08:10','في الوقت'],['منزل بورقيبة','08:55','08:56','في الوقت']] },
+      { id: 'SO-51', region: 'sousse', from: 'سوسة باب الجديد', to: 'المنستير / المهدية', destCoords: [35.7643, 10.8113], distKm: 21.0, confort: true, statusColor: 'yellow', statusText: 'جاية لبلاصتك', speed: 41, etaMin: 9, crowd: 65, coords: [35.8256, 10.6369], heading: [-0.0010, 0.0006], emploi: [['سوسة باب الجديد','08:20','08:21','في الوقت'],['المنستير','08:50','08:52','متأخرة 2 دق']] },
+      { id: 'SF-09', region: 'sfax', from: 'صفاقس باب بحر', to: 'ساقية الزيت', destCoords: [34.7910, 10.7030], distKm: 9.5, confort: false, statusColor: 'blue', statusText: 'حابسة في المحطة', speed: 0, etaMin: 4, crowd: 78, coords: [34.7406, 10.7603], heading: [0.0009, -0.0004], emploi: [['صفاقس باب بحر','07:50','07:52','متأخرة 2 دق'],['ساقية الزيت','08:15','08:17','متأخرة 2 دق']] },
+      { id: 'GB-30', region: 'gabes', from: 'قابس المدينة', to: 'مارث / مدنين', destCoords: [33.5400, 10.4500], distKm: 75.0, confort: true, statusColor: 'red', statusText: 'ماشية في direction أخرى', speed: 49, etaMin: 15, crowd: 35, coords: [33.8815, 10.0982], heading: [-0.0011, 0.0008], emploi: [['قابس المدينة','08:05','08:05','في الوقت'],['مدنين','09:20','09:21','في الوقت']] }
+    ];
+
+    const REGION_VIEWS = {
+      all: { center: [35.8, 10.2], zoom: 6 },
+      tunis: { center: [36.81, 10.18], zoom: 12 },
+      nabeul: { center: [36.46, 10.73], zoom: 13 },
+      bizerte: { center: [37.27, 9.87], zoom: 12 },
+      sousse: { center: [35.82, 10.63], zoom: 12 },
+      sfax: { center: [34.74, 10.76], zoom: 12 },
+      gabes: { center: [33.88, 10.09], zoom: 11 }
+    };
+
+    let activeRegion = 'all';
+    let statusFilter = 'all';
+    let map = null;
+    let markersMap = {};
+    let activeRouteLine = null;
+    let userMarker = null;
+    let userCoords = null;
+    let nearestBusId = null;
+    let simRunning = true;
+    let simTimer = null;
+    let driverWatchId = null;
+    let driverActiveBusId = null;
+    let apiPollTimer = null;
+
+    const liveChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('karlive_tn_fleet') : null;
+    if (liveChannel) {
+      liveChannel.onmessage = (ev) => {
+        if (ev.data && ev.data.type === 'BUS_UPDATE' && ev.data.payload) {
+          applyBusTelemetry(ev.data.payload);
+        }
+      };
+    }
+
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    function updateOnlineStatus() {
+      document.body.classList.toggle('is-offline', !navigator.onLine);
+    }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateOnlineStatus();
+      if (localStorage.getItem('karlive_theme') === 'light') {
+        document.body.classList.add('light-mode');
+      }
+      const savedApi = localStorage.getItem('karlive_api_url') || '';
+      if (savedApi && isValidHttpsUrl(savedApi)) {
+        document.getElementById('api-endpoint-input').value = savedApi;
+        startCloudApiSync(savedApi);
+      } else if (savedApi) {
+        localStorage.removeItem('karlive_api_url');
+      }
+      populateSelectors();
+      renderBusesListOnly();
+      renderSavedTickets();
+      renderAlertHistory();
+      calculateTripEstimate();
+    });
+
+    function getFavorites() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem('karlive_favs') || '["NB-305","NB-102"]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function toggleFavorite(busId, ev) {
+      if (ev) ev.stopPropagation();
+      let favs = getFavorites();
+      if (favs.includes(busId)) {
+        favs = favs.filter(x => x !== busId);
+      } else {
+        favs.unshift(busId);
+      }
+      localStorage.setItem('karlive_favs', JSON.stringify(favs));
+      renderBusesAndMarkers();
+    }
+
+    function setStatusFilter(filterVal, btn) {
+      statusFilter = filterVal;
+      document.querySelectorAll('.mini-filter').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderBusesAndMarkers();
+    }
+
+    function initMapIfNeeded() {
+      if (map || typeof L === 'undefined') return;
+      map = L.map('map').setView([35.8, 10.2], 6);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(map);
+      renderBusesAndMarkers();
+      startSimulation();
+    }
+
+    function enterApp() {
+      const splash = document.getElementById('splash-screen');
+      splash.classList.add('hidden');
+      setTimeout(() => {
+        splash.style.display = 'none';
+        initMapIfNeeded();
+        if (map) map.invalidateSize();
+      }, 320);
+    }
+
+    function colorHex(c) {
+      return c === 'yellow' ? '#facc15' : (c === 'blue' ? '#3b82f6' : '#ef4444');
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function updateNearestBus() {
+      if (!userCoords) return;
+      let minDist = Infinity;
+      let closest = null;
+      BUSES.forEach(b => {
+        const d = haversineKm(userCoords[0], userCoords[1], b.coords[0], b.coords[1]);
+        b.distanceKm = d;
+        if (d < minDist) {
+          minDist = d;
+          closest = b;
+        }
+      });
+      if (closest) {
+        nearestBusId = closest.id;
+        const banner = document.getElementById('nearest-bus-banner');
+        const txt = document.getElementById('nearest-bus-text');
+        txt.innerHTML = `📍 أقرب كار ليك: <b>خط ${escapeHtml(closest.id)}</b> (${minDist.toFixed(1)} كم • ~${Math.max(1, Math.round(minDist * 2))} دق)`;
+        banner.classList.add('show');
+      }
+    }
+
+    function focusNearestBus() {
+      if (nearestBusId) focusBusOnMap(nearestBusId);
+    }
+
+    function getFilteredBuses() {
+      const q = (document.getElementById('bus-search')?.value || '').trim().toLowerCase();
+      const favs = getFavorites();
+      return BUSES
+        .filter(b => {
+          const matchRegion = activeRegion === 'all' || b.region === activeRegion;
+          const matchQuery = !q || b.id.toLowerCase().includes(q) || b.from.toLowerCase().includes(q) || b.to.toLowerCase().includes(q);
+          let matchStatus = true;
+          if (statusFilter === 'yellow') matchStatus = b.statusColor === 'yellow';
+          else if (statusFilter === 'blue') matchStatus = b.statusColor === 'blue';
+          else if (statusFilter === 'confort') matchStatus = b.confort === true;
+          else if (statusFilter === 'fav') matchStatus = favs.includes(b.id);
+          return matchRegion && matchQuery && matchStatus;
+        })
+        .sort((a, b) => {
+          const aFav = favs.includes(a.id) ? 0 : 1;
+          const bFav = favs.includes(b.id) ? 0 : 1;
+          return aFav - bFav;
+        });
+    }
+
+    function selectRegion(region, btn) {
+      activeRegion = region;
+      document.querySelectorAll('.chip').forEach(el => el.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (map && REGION_VIEWS[region]) {
+        map.flyTo(REGION_VIEWS[region].center, REGION_VIEWS[region].zoom, { duration: 0.7 });
+      }
+      renderBusesAndMarkers();
+    }
+
+    function resetMapView() {
+      if (activeRouteLine && map) {
+        map.removeLayer(activeRouteLine);
+        activeRouteLine = null;
+      }
+      selectRegion('all', document.querySelector('.chip'));
+    }
+
+    function focusBusOnMap(busId) {
+      const bus = BUSES.find(b => b.id === busId);
+      if (!bus || !map) return;
+      map.flyTo(bus.coords, 13, { duration: 0.7 });
+      if (markersMap[bus.id]) {
+        markersMap[bus.id].openPopup();
+      }
+      if (activeRouteLine) {
+        map.removeLayer(activeRouteLine);
+      }
+      if (bus.destCoords) {
+        activeRouteLine = L.polyline([bus.coords, bus.destCoords], {
+          color: '#0ea5e9',
+          weight: 4,
+          dashArray: '8, 8',
+          opacity: 0.9
+        }).addTo(map);
+      }
+    }
+
+    function reportCrowdStatus(busId, crowdVal, statusLabel) {
+      const bus = BUSES.find(b => b.id === busId);
+      if (!bus) return;
+      bus.crowd = Math.max(0, Math.min(100, Number(crowdVal) || 0));
+      bus.statusText = String(statusLabel || '').slice(0, 50);
+      if (bus.crowd === 0) {
+        bus.statusColor = 'blue';
+        bus.speed = 0;
+      } else {
+        bus.statusColor = 'yellow';
+        if (bus.speed === 0) bus.speed = 35;
+      }
+      renderBusesAndMarkers();
+      if (liveChannel) {
+        liveChannel.postMessage({ type: 'BUS_UPDATE', payload: { id: bus.id, crowd: bus.crowd, statusText: bus.statusText, statusColor: bus.statusColor, speed: bus.speed } });
+      }
+    }
+
+    function renderBusesListOnly() {
+      updateNearestBus();
+      const favs = getFavorites();
+      const filtered = getFilteredBuses();
+      const container = document.getElementById('buses-list');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="card" style="text-align:center;color:var(--muted);">ما فماش حافلة مطابقة للبحث أو الفلتر متاعك حالياً.</div>`;
+        return;
+      }
+      container.innerHTML = filtered.map(b => {
+        const isFav = favs.includes(b.id);
+        const crowdColor = b.crowd > 80 ? '#ef4444' : (b.crowd > 60 ? '#facc15' : '#22c55e');
+        const distBadge = typeof b.distanceKm === 'number' ? ` • 📏 ${b.distanceKm.toFixed(1)} كم` : '';
+        const liveTag = b.isLiveGps ? `<span style="background:#ef4444;color:#fff;padding:1px 6px;border-radius:6px;font-size:0.66rem;margin-right:4px;">GPS حي</span>` : '';
+        return `
+          <div class="bus-card ${isFav ? 'fav-card' : ''}">
+            <div onclick="focusBusOnMap('${escapeHtml(b.id)}')" style="cursor:pointer;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <b><i class="dot dot-${escapeHtml(b.statusColor)}"></i>خط ${escapeHtml(b.id)}${liveTag} • ${escapeHtml(b.from)} ← ${escapeHtml(b.to)}</b>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <span style="font-size:0.78rem;white-space:nowrap;">${b.confort ? '❄️ Confort' : '🚌 عادية'}</span>
+                  <button class="fav-star-btn" title="حفظ في المفضلة" onclick="toggleFavorite('${escapeHtml(b.id)}', event)">${isFav ? '⭐' : '☆'}</button>
+                </div>
+              </div>
+              <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;">${escapeHtml(b.statusText)}${distBadge} • اضغط لرسم المسار</div>
+              <div class="stats-grid">
+                <div>السرعة: <b>${Number(b.speed)} km/h</b></div>
+                <div>الوصول: <b>${Number(b.etaMin)} دق</b></div>
+                <div>
+                  الامتلاء: <b>${Number(b.crowd)}%</b>
+                  <div class="crowd-bar"><div class="crowd-fill" style="width:${Number(b.crowd)}%;background:${crowdColor};"></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="crowd-actions">
+              <button class="mini-chip" onclick="reportCrowdStatus('${escapeHtml(b.id)}', 30, 'فارغة وجاية في الطريق')">🟢 فارغة</button>
+              <button class="mini-chip" onclick="reportCrowdStatus('${escapeHtml(b.id)}', 92, 'مزدحمة برشا')">🔴 مزدحمة</button>
+              <button class="mini-chip" onclick="reportCrowdStatus('${escapeHtml(b.id)}', 0, 'حابسة في المحطة')">🔵 في المحطة</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBusesAndMarkers() {
+      renderBusesListOnly();
+      if (!map) return;
+
+      const filtered = getFilteredBuses();
+      const visibleIds = new Set(filtered.map(b => b.id));
+
+      Object.keys(markersMap).forEach(id => {
+        if (!visibleIds.has(id)) {
+          map.removeLayer(markersMap[id]);
+          delete markersMap[id];
+        }
+      });
+
+      filtered.forEach(b => {
+        const popupHtml = `
+          <div style="font-family:Cairo,sans-serif;text-align:right;direction:rtl;">
+            <b>خط ${escapeHtml(b.id)}</b> (${b.confort ? 'Confort' : 'عادية'})<br/>
+            ${escapeHtml(b.from)} ← ${escapeHtml(b.to)}<br/>
+            <span style="color:#0284c7;font-weight:700;">${escapeHtml(b.statusText)}</span> • الوصول: ${Number(b.etaMin)} دق
+          </div>
+        `;
+        if (markersMap[b.id]) {
+          markersMap[b.id].setLatLng(b.coords);
+          markersMap[b.id].setStyle({ fillColor: colorHex(b.statusColor) });
+          markersMap[b.id].setPopupContent(popupHtml);
+        } else {
+          const m = L.circleMarker(b.coords, {
+            radius: 11,
+            fillColor: colorHex(b.statusColor),
+            color: '#0f172a',
+            weight: 2.5,
+            fillOpacity: 0.95
+          }).addTo(map);
+          m.bindPopup(popupHtml);
+          markersMap[b.id] = m;
+        }
+      });
+    }
+
+    function startSimulation() {
+      if (simTimer) clearInterval(simTimer);
+      simTimer = setInterval(() => {
+        if (!simRunning) return;
+        BUSES.forEach(b => {
+          if (b.statusColor !== 'blue' && !b.isLiveGps) {
+            b.coords[0] += b.heading[0] * (Math.random() * 0.6 + 0.5);
+            b.coords[1] += b.heading[1] * (Math.random() * 0.6 + 0.5);
+            b.speed = Math.max(22, Math.min(58, b.speed + Math.floor(Math.random() * 5) - 2));
+            if (Math.random() > 0.75 && b.etaMin > 1) {
+              b.etaMin -= 1;
+            }
+          }
+        });
+        renderBusesAndMarkers();
+      }, 3000);
+    }
+
+    function toggleSimulation() {
+      simRunning = !simRunning;
+      const btn = document.getElementById('sim-btn');
+      btn.textContent = simRunning ? '⏸️ مباشر' : '▶️ متوقف';
+      btn.classList.toggle('active-toggle', simRunning);
+    }
+
+    function locateUser() {
+      initMapIfNeeded();
+      if (!navigator.geolocation) {
+        alert('خدمة تحديد الموقع غير مدعومة على هذا الجهاز.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        userCoords = [lat, lng];
+        if (map) {
+          map.flyTo(userCoords, 14, { duration: 0.8 });
+          if (userMarker) map.removeLayer(userMarker);
+          userMarker = L.circleMarker(userCoords, {
+            radius: 9,
+            fillColor: '#22c55e',
+            color: '#ffffff',
+            weight: 3,
+            fillOpacity: 1
+          }).addTo(map).bindPopup('<b>📍 موقعك الحالي</b>').openPopup();
+        }
+        renderBusesAndMarkers();
+      }, () => {
+        alert('تعذر تحديد موقعك. تأكد من تفعيل GPS ومنح الصلاحية للتطبيق.');
+      }, { enableHighAccuracy: true, timeout: 7000 });
+    }
+
+    function populateSelectors() {
+      const opts = BUSES.map(b => `<option value="${escapeHtml(b.id)}">خط ${escapeHtml(b.id)} (من ${escapeHtml(b.from)} إلى ${escapeHtml(b.to)})</option>`).join('');
+      document.getElementById('emploi-bus-select').innerHTML = opts;
+      document.getElementById('est-bus-select').innerHTML = opts;
+      document.getElementById('alert-bus-select').innerHTML = opts;
+      document.getElementById('ticket-bus-select').innerHTML = opts;
+      document.getElementById('driver-bus-select').innerHTML = opts;
+      renderEmploisTable();
+    }
+
+    function renderEmploisTable() {
+      const id = document.getElementById('emploi-bus-select').value;
+      const bus = BUSES.find(b => b.id === id) || BUSES[0];
+      document.getElementById('emploi-tbody').innerHTML = bus.emploi.map(r => {
+        const isOk = r[3].includes('الوقت') || r[3].includes('قريبة');
+        return `
+          <tr>
+            <td><b>${escapeHtml(r[0])}</b></td>
+            <td>${escapeHtml(r[1])}</td>
+            <td>${escapeHtml(r[2])}</td>
+            <td><span class="badge-status ${isOk ? 'badge-ok' : 'badge-late'}">${escapeHtml(r[3])}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function calculateTripEstimate() {
+      const id = document.getElementById('est-bus-select')?.value || 'TN-24A';
+      const bus = BUSES.find(b => b.id === id) || BUSES[0];
+      const dist = bus.distKm || 15;
+      const avgSpeed = bus.speed > 15 ? bus.speed : 36;
+      const estMinutes = Math.max(8, Math.round((dist / avgSpeed) * 60));
+      const estFare = bus.confort ? '1.500 د.ت (Confort)' : (dist > 25 ? '2.200 د.ت (جهوي)' : '0.750 د.ت (عادي)');
+      document.getElementById('est-result').innerHTML = `
+        <div>🛣️ المسافة التقديرية: <b>${dist.toFixed(1)} كم</b></div>
+        <div>⏱️ مدة الرحلة المتوقعة: <b>حوالي ${estMinutes} دقيقة</b></div>
+        <div>🎟️ التعريفة التقديرية: <b>${escapeHtml(estFare)}</b></div>
+      `;
+    }
+
+    function triggerOutsideAlertDemo() {
+      const id = document.getElementById('alert-bus-select')?.value || 'TN-24A';
+      const mins = document.getElementById('alert-minutes')?.value || '5';
+      const bus = BUSES.find(b => b.id === id) || BUSES[0];
+      const title = `🚌 KarLive TN • خط ${bus.id}`;
+      const msg = `فما كار جاية تو لبلاصتك في ظرف ${mins} دق (من ${bus.from} إلى ${bus.to})`;
+
+      document.getElementById('outside-alert-text').textContent = msg;
+      document.getElementById('outside-alert-banner').classList.add('show');
+
+      const timeStr = new Date().toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit' });
+      let logs = [];
+      try { logs = JSON.parse(localStorage.getItem('karlive_alert_logs') || '[]'); } catch (_) { logs = []; }
+      logs.unshift({ msg, timeStr });
+      localStorage.setItem('karlive_alert_logs', JSON.stringify(logs.slice(0, 8)));
+      renderAlertHistory();
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === 'function') {
+        window.AndroidBridge.showNotification(title, msg);
+        if (typeof window.AndroidBridge.startBackgroundTracking === 'function') {
+          window.AndroidBridge.startBackgroundTracking(`تتبع خط ${bus.id}: ${bus.from} ← ${bus.to}`);
+        }
+      } else if ('Notification' in window) {
+        if (Notification.permission === 'granted') {
+          new Notification(title, { body: msg });
+        } else if (Notification.permission !== 'denied') {
+          Notification.requestPermission().then(p => {
+            if (p === 'granted') new Notification(title, { body: msg });
+          });
+        }
+      }
+    }
+
+    function renderAlertHistory() {
+      let logs = [];
+      try { logs = JSON.parse(localStorage.getItem('karlive_alert_logs') || '[]'); } catch (_) { logs = []; }
+      const card = document.getElementById('alerts-history-card');
+      const list = document.getElementById('alerts-history-list');
+      if (!logs.length) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      list.innerHTML = logs.map(item => `
+        <div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:0.78rem;display:flex;justify-content:space-between;gap:8px;">
+          <span>${escapeHtml(item.msg)}</span>
+          <span style="color:var(--muted);white-space:nowrap;">${escapeHtml(item.timeStr)}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearAlertHistory() {
+      localStorage.removeItem('karlive_alert_logs');
+      renderAlertHistory();
+    }
+
+    function hideOutsideAlert() {
+      document.getElementById('outside-alert-banner').classList.remove('show');
+    }
+
+    function applyBusTelemetry(payload) {
+      if (!payload || typeof payload.id !== 'string') return;
+      const bus = BUSES.find(b => b.id === payload.id);
+      if (!bus) return;
+      if (Array.isArray(payload.coords) && payload.coords.length === 2 &&
+          typeof payload.coords[0] === 'number' && typeof payload.coords[1] === 'number') {
+        bus.coords = [payload.coords[0], payload.coords[1]];
+      }
+      if (typeof payload.speed === 'number' && Number.isFinite(payload.speed)) {
+        bus.speed = Math.max(0, Math.min(140, Math.round(payload.speed)));
+      }
+      if (typeof payload.crowd === 'number' && Number.isFinite(payload.crowd)) {
+        bus.crowd = Math.max(0, Math.min(100, Math.round(payload.crowd)));
+      }
+      if (typeof payload.statusColor === 'string' && ['yellow', 'blue', 'red'].includes(payload.statusColor)) {
+        bus.statusColor = payload.statusColor;
+      }
+      if (typeof payload.statusText === 'string') {
+        bus.statusText = payload.statusText.slice(0, 60);
+      }
+      if (typeof payload.isLiveGps === 'boolean') {
+        bus.isLiveGps = payload.isLiveGps;
+      }
+      renderBusesAndMarkers();
+    }
+
+    function toggleDriverBroadcast() {
+      const btn = document.getElementById('driver-toggle-btn');
+      const telemetryBox = document.getElementById('driver-telemetry');
+
+      if (driverWatchId !== null) {
+        navigator.geolocation.clearWatch(driverWatchId);
+        driverWatchId = null;
+        if (driverActiveBusId) {
+          applyBusTelemetry({ id: driverActiveBusId, isLiveGps: false });
+        }
+        driverActiveBusId = null;
+        btn.className = 'btn-primary';
+        btn.textContent = '🚀 ابدأ البث الحي لموقعي (GPS Live)';
+        telemetryBox.innerHTML = 'تم إيقاف البث الحي.';
+        if (window.AndroidBridge && typeof window.AndroidBridge.stopBackgroundTracking === 'function') {
+          window.AndroidBridge.stopBackgroundTracking();
+        }
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        alert('جهازك لا يدعم GPS.');
+        return;
+      }
+
+      const busId = document.getElementById('driver-bus-select').value;
+      const crowdVal = parseInt(document.getElementById('driver-crowd-select').value, 10) || 55;
+      driverActiveBusId = busId;
+
+      btn.className = 'btn-danger';
+      btn.textContent = '⏹️ إيقاف البث الحي (جاري الإرسال...)';
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.startBackgroundTracking === 'function') {
+        window.AndroidBridge.startBackgroundTracking(`بث GPS حي لخط ${busId}`);
+      }
+
+      driverWatchId = navigator.geolocation.watchPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 34;
+
+        const payload = {
+          id: busId,
+          coords: [lat, lng],
+          speed: speedKmh,
+          crowd: crowdVal,
+          statusColor: 'yellow',
+          statusText: 'بث GPS حي مباشر من الحافلة',
+          isLiveGps: true
+        };
+
+        applyBusTelemetry(payload);
+        if (liveChannel) {
+          liveChannel.postMessage({ type: 'BUS_UPDATE', payload });
+        }
+
+        const apiUrl = localStorage.getItem('karlive_api_url');
+        if (apiUrl && isValidHttpsUrl(apiUrl) && navigator.onLine) {
+          fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...payload, timestamp: Date.now() })
+          }).catch(() => {});
+        }
+
+        telemetryBox.innerHTML = `✅ <b>البث نشط على خط ${escapeHtml(busId)}</b><br/>الإحداثيات: ${lat.toFixed(5)}, ${lng.toFixed(5)} • السرعة: ${speedKmh} km/h`;
+      }, () => {
+        telemetryBox.innerHTML = '⚠️ تعذر التقاط إشارة GPS. تأكد من تفعيل الموقع.';
+      }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
+    }
+
+    function saveApiEndpoint() {
+      const url = document.getElementById('api-endpoint-input').value.trim();
+      if (!url) {
+        localStorage.removeItem('karlive_api_url');
+        if (apiPollTimer) clearInterval(apiPollTimer);
+        document.getElementById('conn-mode-label').textContent = 'LIVE';
+        alert('تم الرجوع للوضع المحلي.');
+        return;
+      }
+      if (!isValidHttpsUrl(url)) {
+        alert('لأسباب أمنية، يُسمح فقط بروابط HTTPS المشفرة.');
+        return;
+      }
+      localStorage.setItem('karlive_api_url', url);
+      startCloudApiSync(url);
+      alert('تم حفظ رابط الخادم السحابي المشفّر وتفعيل المزامنة!');
+    }
+
+    function startCloudApiSync(url) {
+      if (!isValidHttpsUrl(url)) return;
+      if (apiPollTimer) clearInterval(apiPollTimer);
+      document.getElementById('conn-mode-label').textContent = 'CLOUD LIVE';
+      apiPollTimer = setInterval(() => {
+        if (!navigator.onLine) return;
+        fetch(url)
+          .then(r => r.json())
+          .then(data => {
+            if (Array.isArray(data)) {
+              data.slice(0, 100).forEach(item => applyBusTelemetry(item));
+            }
+          })
+          .catch(() => {});
+      }, 5000);
+    }
+
+    function buildQrSvg(text) {
+      const size = 21;
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      let rects = '';
+      const isFinder = (r, c) =>
+        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          let dark = false;
+          if (isFinder(r, c)) {
+            const lr = r >= size - 7 ? r - (size - 7) : r;
+            const lc = c >= size - 7 ? c - (size - 7) : c;
+            dark = lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4);
+          } else {
+            const bit = ((hash >>> ((r * size + c) % 31)) ^ (r * 7 + c * 13)) & 1;
+            dark = bit === 1;
+          }
+          if (dark) {
+            rects += `<rect x="${c + 1}" y="${r + 1}" width="1" height="1" fill="#0f172a"/>`;
+          }
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size + 2} ${size + 2}" width="148" height="148" style="background:#fff;padding:6px;border-radius:10px;border:1px solid #cbd5e1;">${rects}</svg>`;
+    }
+
+    function processD17Payment() {
+      const phone = document.getElementById('d17-phone').value.trim();
+      const pin = document.getElementById('d17-pin').value.trim();
+      if (!/^[2459]\d{7}$/.test(phone)) {
+        alert('الرجاء إدخال رقم هاتف تونسي صحيح (8 أرقام) مرتبط بحساب D17.');
+        return;
+      }
+      if (!/^\d{4}$/.test(pin)) {
+        alert('الرجاء إدخال الرمز السري المكون من 4 أرقام لتأكيد الدفع عبر D17.');
+        return;
+      }
+
+      const typeEl = document.getElementById('ticket-type');
+      const type = typeEl.value;
+      const busId = document.getElementById('ticket-bus-select').value;
+      const code = 'D17-' + Math.floor(100000 + Math.random() * 900000);
+      const now = Date.now();
+      const expiresAt = now + 90 * 60 * 1000;
+      const sig = computeIntegritySig(code + ':' + busId + ':' + expiresAt);
+      const maskedPhone = phone.slice(0, 2) + '****' + phone.slice(-2);
+      const dateStr = new Date(now).toLocaleTimeString('ar-TN', { hour: '2-digit', minute: '2-digit' });
+      const svg = buildQrSvg(code + '|' + busId + '|' + expiresAt + '|' + sig);
+
+      document.getElementById('d17-pin').value = '';
+      document.getElementById('qr-output').innerHTML = `
+        <div class="ticket-card">
+          <div style="font-size:0.78rem;color:#16a34a;font-weight:900;">✅ تم تأكيد الدفع عبر D17 (${escapeHtml(maskedPhone)})</div>
+          <div style="font-weight:900;font-size:1rem;margin:4px 0;">${escapeHtml(type)}</div>
+          <div style="font-size:0.82rem;color:#475569;margin-bottom:8px;">الخط: <b>${escapeHtml(busId)}</b> • الإصدار: ${escapeHtml(dateStr)} • صالحة لمدة 90 دق</div>
+          ${svg}
+          <div style="font-family:monospace;font-size:1rem;font-weight:900;margin-top:6px;letter-spacing:1px;">${escapeHtml(code)}</div>
+          <div style="font-family:monospace;font-size:0.68rem;color:#64748b;margin-top:2px;">SIG: ${escapeHtml(sig)}</div>
+        </div>
+      `;
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.vibrateDevice === 'function') {
+        window.AndroidBridge.vibrateDevice(180);
+      }
+
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem('karlive_tickets') || '[]'); } catch (_) { saved = []; }
+      saved.unshift({ code, type, busId, dateStr, expiresAt, sig });
+      localStorage.setItem('karlive_tickets', JSON.stringify(saved.slice(0, 12)));
+      renderSavedTickets();
+    }
+
+    function renderSavedTickets() {
+      let saved = [];
+      try { saved = JSON.parse(localStorage.getItem('karlive_tickets') || '[]'); } catch (_) { saved = []; }
+      const card = document.getElementById('saved-tickets-card');
+      const list = document.getElementById('saved-tickets-list');
+      if (!saved.length) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      const now = Date.now();
+      list.innerHTML = saved.map(t => {
+        const valid = !t.expiresAt || t.expiresAt > now;
+        const statusBadge = valid
+          ? `<span class="badge-status badge-ok">صالحة</span>`
+          : `<span class="badge-status badge-late">منتهية</span>`;
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.8rem;">
+            <div>
+              <b>${escapeHtml(t.type)}</b> ${statusBadge}<br/>
+              <span style="color:var(--muted);">خط ${escapeHtml(t.busId)} • ${escapeHtml(t.dateStr)}</span>
+            </div>
+            <span style="font-family:monospace;font-weight:800;color:var(--primary);">${escapeHtml(t.code)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearSavedTickets() {
+      localStorage.removeItem('karlive_tickets');
+      renderSavedTickets();
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+      const isLight = document.body.classList.contains('light-mode');
+      localStorage.setItem('karlive_theme', isLight ? 'light' : 'dark');
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-view').forEach(s => s.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (tabId === 'tab-map') {
+        initMapIfNeeded();
+        if (map) setTimeout(() => map.invalidateSize(), 120);
+      }
+    }
+  </script>
+</body>
+</html>

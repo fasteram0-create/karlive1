@@ -1,0 +1,21 @@
+{
+  "name": "KarLive TN | كار لايف تونس",
+  "short_name": "KarLive TN",
+  "description": "تتبع الحافلات في تونس لحظة بلحظة، أوقات Les Emplois، تنبيهات الوصول، تذاكر D17 ووضع بلاش إنترنت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1120",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "./logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

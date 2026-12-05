@@ -1,0 +1,15 @@
+KarLive TN v5.0.0 — النسخة المؤمّنة والجاهزة للبناء (Security Hardened)
+
+أهم التحسينات الأمنية المضافة في v5.0.0:
+1. فرض اتصال HTTPS المشفّر ومنع Cleartext HTTP نهائياً عبر network_security_config.xml و MIXED_CONTENT_NEVER_ALLOW.
+2. عزل WebView ومنع الوصول إلى الملفات المحلية (AllowFileAccess = false) وتقييد التنقل الخارجي إلى روابط HTTPS فقط.
+3. حماية واجهة الجسر البرمجي (JavascriptInterface) وتنظيف النصوص المدخلة وتحديد أطوالها لمنع الحقن أو الإشعارات المزيفة.
+4. إخفاء أرقام الهواتف جزئياً على التذاكر، عدم تخزين الرمز السري (PIN) مطلقاً، وإضافة رمز تحقق (Integrity Signature) لكل تذكرة.
+5. تعطيل النسخ الاحتياطي السحابي العشوائي للبيانات المحلية (allowBackup="false" + data_extraction_rules.xml).
+
+خطوات استخراج ملف APK:
+1. فك الضغط عن الملف المضغوط.
+2. افتح المجلد karlive_android_project في Android Studio.
+3. اضغط على Build > Build Bundle(s) / APK(s) > Build APK(s).
+4. خوذ ملف app-debug.apk من المسار:
+   app/build/outputs/apk/debug/app-debug.apk
